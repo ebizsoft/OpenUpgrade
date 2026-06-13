@@ -19,6 +19,15 @@ _reason_code_map = [
 
 @openupgrade.migrate()
 def migrate(env, version):
+    # `ubl_cii_tax_exemption_reason_code` is NEW in 19.0: on a database where
+    # account_edi_ubl_cii was installed before the field existed (e.g. 18.0.1.0),
+    # the column is absent at pre-migration time, so remapping its legacy values
+    # would raise `column ... does not exist` and abort the whole upgrade. Only
+    # remap when the column is actually present.
+    if not openupgrade.column_exists(
+        env.cr, "account_tax", "ubl_cii_tax_exemption_reason_code"
+    ):
+        return
     openupgrade.map_values(
         env.cr,
         "ubl_cii_tax_exemption_reason_code",
